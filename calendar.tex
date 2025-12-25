@@ -1,0 +1,136 @@
+\documentclass[a4paper,14pt]{article}
+% An example how to use the calendar library and modify the layout, i.e. put
+% Sunday as the first week day.
+%
+% Author: Berteun Damman
+\usepackage{graphicx}
+\usepackage[absolute,overlay]{textpos}
+\usepackage{tikz}
+\usetikzlibrary{calendar}
+
+\usepackage[T1]{fontenc} % Essential for correct character rendering
+\usepackage[utf8]{inputenc} % For UTF-8 input
+\usepackage[russian,english]{babel} % Load babel with Russian as active
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\definecolor{dark-green}{RGB}{50,145,35}
+\definecolor{gray}{RGB}{144,144,144}
+\definecolor{orange}{RGB}{255,127,0}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\def\pgfcalendarmonthname#1{%
+  \ifcase#1\or Январь \or Февраль \or Март \or Апрель \or
+  Май \or Июнь \or Июль \or Август \or Сентябрь
+  \or Октябрь \or Ноябрь \or Декабрь \fi
+}
+
+
+\begin{document}
+\selectlanguage{russian}
+    \makeatletter
+	\thispagestyle{empty}% Reset page style to 'empty'
+    % This way you can define your own conditions, for example, you
+    % could make something as `full moon', `even week', `odd week',
+    % et cetera. In principle. The math in TeX could be hard.
+    \pgfkeys{/pgf/calendar/start of year/.code={%
+        \ifnum\pgfcalendarifdateday=1\relax%
+            \ifnum\pgfcalendarifdatemonth=1\relax\pgfcalendarmatchestrue\fi%
+        \fi%
+    }}%
+
+    % Define our own style
+    \tikzstyle{week list sunday}=[
+        % Note that we cannot extend from week list,
+        % the execute before day scope is cumulative
+        execute before day scope={%
+               \ifdate{day of month=1}{\ifdate{equals=\pgfcalendarbeginiso}{}{
+               % On first of month, except when first date in calendar.
+                   \pgfmathsetlength{\pgf@y}{\tikz@lib@cal@month@yshift}%
+                   \pgftransformyshift{-\pgf@y}
+               }}{}%
+        },
+        execute at begin day scope={%
+            % Because for TikZ Monday is 0 and Sunday is 6,
+            % we can't directly use \pgfcalendercurrentweekday,
+            % but instead we define \c@pgf@counta (basically) as:
+            % (\pgfcalendercurrentweekday + 1) % 7
+            \pgftransformxshift{\pgfcalendarcurrentweekday em}
+        },
+        execute after day scope={
+            % Week is done, shift to the next line.
+            \ifdate{Sunday}{
+                \pgfmathsetlength{\pgf@y}{\tikz@lib@cal@yshift}%
+                \pgftransformyshift{-\pgf@y}
+            }{}%
+        },
+        % This should be defined, glancing from the source code.
+        tikz@lib@cal@width=7
+    ]
+
+    % New style for drawing the year, it is always drawn
+    % for January
+    \tikzstyle{year label left}=[
+        execute before day scope={
+            \ifdate{start of year}{
+                \drawyear
+            }{}
+        },
+        % Right align
+        every year/.append style={
+            anchor=east,
+        }
+    ]
+
+    % Style to force giving a month a year label.
+    \tikzset{draw year/.style={
+        execute before day scope={
+            \ifdate{day of month=1}{\drawyear}{}
+        }
+    }}
+
+    % This actually draws the year.
+    \newcommand{\drawyear}{
+        \pgfmathsetlength{\pgf@x}{\tikz@lib@cal@xshift}%
+        \pgftransformxshift{-\pgf@x}
+        % \tikzyearcode is defined by default
+        \tikzyearcode
+        \pgfmathsetlength{\pgf@x}{\tikz@lib@cal@xshift}%
+        \pgftransformxshift{\pgf@x}
+    }
+
+    \makeatother
+
+    % The actual calendar is now rather easy:
+\begin{textblock*}{20cm}(01cm,04cm) % {block width} (coords)
+    \begin{tikzpicture}[every calendar/.style={
+            month label above left,
+            month text={\Large{\textit{\%mt}}},
+            year label left,
+            every year/.append style={font=\Huge\bfseries,green!50!black, xshift=-3em},
+            if={(Sunday) [blue]},
+            if={(Saturday) [blue]},
+            week list sunday,
+	    day xshift=0.7em,
+       	    day yshift=0.7em,
+            week list,
+	    every month/.append style={yshift=+1em}
+        }]
+        \matrix[column sep=3em, row sep=4em] {
+            \calendar[dates=2026-01-01 to 2026-01-last,draw year]; &
+            \calendar[dates=2026-02-01 to 2026-02-last]; &
+            \calendar[dates=2026-03-01 to 2026-03-last]; \\
+            \calendar[dates=2026-04-01 to 2026-04-last]; &
+            \calendar[dates=2026-05-01 to 2026-05-last]; &
+            \calendar[dates=2026-06-01 to 2026-06-last]; \\
+            \calendar[dates=2026-07-01 to 2026-07-last]; &
+            \calendar[dates=2026-08-01 to 2026-08-last]; &
+            \calendar[dates=2026-09-01 to 2026-09-last]; \\
+            \calendar[dates=2026-10-01 to 2026-10-last]; &
+            \calendar[dates=2026-11-01 to 2026-11-last]; &
+            \calendar[dates=2026-12-01 to 2026-12-last]; \\
+        };
+    \end{tikzpicture}
+\end{textblock*}
+
+\end{document}
